@@ -196,11 +196,28 @@ def save_rating(flatmate_id: int, recipe_id: int, liked: bool) -> None:
 
 
 def get_ratings(flatmate_id: int | None = None) -> list[dict]:
-    """TODO: return ratings joined with recipe data – for one flatmate or everyone.
+    """Taking the ratings of all flatmates and combining them with the recipe data, so we can show the recipe and who liked it. If flatmate_id is given, only return the ratings of that flatmate."""
+    with get_connection() as conn:
+        # combine the ratings of a recipe from every flatmate with the recipe data, so we can show the recipe and who liked it. -TL
+        rows = conn.execute(
+            "SELECT ratings.flatmate_id, ratings.liked, recipes.* "
+            "FROM ratings "
+            "JOIN recipes ON ratings.recipe_id = recipes.id"
+        ).fetchall()
 
-    Person 3 needs this to train the model, Person 4 for the charts.
-    """
-    return []
+    # turn the rows into dicts and split the list fields
+    ratings = []
+    for row in rows:
+        rating = dict(row)
+        for field in ("cuisines", "diets", "ingredients"):
+            rating[field] = from_csv(rating[field])
+        ratings.append(rating)
+
+    # only keep one flatmate's ratings if a flatmate_id was given
+    if flatmate_id is not None:
+        ratings = [rating for rating in ratings if rating["flatmate_id"] == flatmate_id]
+
+    return ratings
 
 
 def get_cached_search(query_key: str) -> list[int] | None:
