@@ -152,11 +152,16 @@ def delete_flatmate(flatmate_id: int) -> None:
 
 
 def save_recipes(recipes: list[dict]) -> None:
-    """TODO: INSERT OR REPLACE recipes (dicts from utils.api.parse_recipe) into `recipes`.
+    """Saving recipes from the API in the rcipes table."""
+    with get_connection() as conn:
+        # go through each recipe we got from the API
+        for recipe in recipes:
+            conn.execute(
+                "INSERT OR REPLACE INTO recipes (id, title, image, ready_in_minutes, servings, calories, source_url, cuisines, diets, ingredients) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ",
 
-    Used by Person 2 to cache API results.
-    """
-    raise NotImplementedError
+                # using to_csv to be able to store lists in the database cells. -TL
+                (recipe["id"], recipe["title"], recipe["image"], recipe["ready_in_minutes"], recipe["servings"], recipe["calories"], recipe["source_url"], to_csv(recipe["cuisines"]), to_csv(recipe["diets"]), to_csv(recipe["ingredients"]) )
+            )
 
 
 def get_recipes(recipe_ids: list[int] | None = None) -> list[dict]:
