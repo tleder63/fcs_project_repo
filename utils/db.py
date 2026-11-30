@@ -152,29 +152,72 @@ def delete_flatmate(flatmate_id: int) -> None:
 
 
 def save_recipes(recipes: list[dict]) -> None:
-    """TODO: INSERT OR REPLACE recipes (dicts from utils.api.parse_recipe) into `recipes`.
+    """Saving recipes from the API in the rcipes table."""
+    with get_connection() as conn:
+        # go through each recipe we got from the API
+        for recipe in recipes:
+            conn.execute(
+                "INSERT OR REPLACE INTO recipes (id, title, image, ready_in_minutes, servings, calories, source_url, cuisines, diets, ingredients) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ",
 
-    Used by Person 2 to cache API results.
-    """
-    raise NotImplementedError
+                # using to_csv to be able to store lists in the database cells. -TL
+                (recipe["id"], recipe["title"], recipe["image"], recipe["ready_in_minutes"], recipe["servings"], recipe["calories"], recipe["source_url"], to_csv(recipe["cuisines"]), to_csv(recipe["diets"]), to_csv(recipe["ingredients"]) )
+            )
 
 
 def get_recipes(recipe_ids: list[int] | None = None) -> list[dict]:
-    """TODO: return recipes from the cache – all of them, or only the given ids."""
-    return []
+    """read recipes from database and give them back as a list of dicts, with list fields already split.
+    If recipe_ids is None, return all recipes. Otherwise return only the recipes with those ids"""
+    with get_connection() as conn:
+        if recipe_ids is not None:
+
+            # suggested by GitHub Copilot (VS Code), reviewed and undeerstood by me.
+            # -TL: instead of manually creating three placeholders ?, ?, ?; the code looks at how many id's we have an adds the corresponding number of placeholders
+            placeholders = ','.join('?' * len(recipe_ids))
+            rows = conn.execute(f"SELECT * FROM recipes WHERE id IN ({placeholders})", recipe_ids).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM recipes").fetchall()
+    recipes = []
+    for row in rows:
+        recipe = dict(row)
+        for field in ("cuisines", "diets", "ingredients"):
+            recipe[field] = from_csv(recipe[field])
+        recipes.append(recipe)
+    return recipes
 
 
 def save_rating(flatmate_id: int, recipe_id: int, liked: bool) -> None:
-    """TODO: INSERT OR REPLACE a rating (a person can change their mind)."""
-    raise NotImplementedError
+    """save the ratings of a flatmate for a recipe. Liked is True if the flatmate liked the recipe, False if they disliked it."""
+    with get_connection() as conn:
+        # Insert or replace is used so that later ratings overwrite the earlier ones. This is important because we want to be able to change our minds about a recipe. -TL
+        conn.execute(
+            "INSERT OR REPLACE INTO ratings (flatmate_id, recipe_id, liked) VALUES (?, ?, ?)",
+            (flatmate_id, recipe_id, int(liked)),
+        )
 
 
 def get_ratings(flatmate_id: int | None = None) -> list[dict]:
-    """TODO: return ratings joined with recipe data – for one flatmate or everyone.
+    """Taking the ratings of all flatmates and combining them with the recipe data, so we can show the recipe and who liked it. If flatmate_id is given, only return the ratings of that flatmate."""
+    with get_connection() as conn:
+        # combine the ratings of a recipe from every flatmate with the recipe data, so we can show the recipe and who liked it. -TL
+        rows = conn.execute(
+            "SELECT ratings.flatmate_id, ratings.liked, recipes.* "
+            "FROM ratings "
+            "JOIN recipes ON ratings.recipe_id = recipes.id"
+        ).fetchall()
 
-    Person 3 needs this to train the model, Person 4 for the charts.
-    """
-    return []
+    # turn the rows into dicts and split the list fields
+    ratings = []
+    for row in rows:
+        rating = dict(row)
+        for field in ("cuisines", "diets", "ingredients"):
+            rating[field] = from_csv(rating[field])
+        ratings.append(rating)
+
+    # only keep one flatmate's ratings if a flatmate_id was given
+    if flatmate_id is not None:
+        ratings = [rating for rating in ratings if rating["flatmate_id"] == flatmate_id]
+
+    return ratings
 
 
 def get_cached_search(query_key: str) -> list[int] | None:
