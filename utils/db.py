@@ -186,8 +186,13 @@ def get_recipes(recipe_ids: list[int] | None = None) -> list[dict]:
 
 
 def save_rating(flatmate_id: int, recipe_id: int, liked: bool) -> None:
-    """TODO: INSERT OR REPLACE a rating (a person can change their mind)."""
-    raise NotImplementedError
+    """save the ratings of a flatmate for a recipe. Liked is True if the flatmate liked the recipe, False if they disliked it."""
+    with get_connection() as conn:
+        # Insert or replace is used so that later ratings overwrite the earlier ones. This is important because we want to be able to change our minds about a recipe. -TL
+        conn.execute(
+            "INSERT OR REPLACE INTO ratings (flatmate_id, recipe_id, liked) VALUES (?, ?, ?)",
+            (flatmate_id, recipe_id, int(liked)),
+        )
 
 
 def get_ratings(flatmate_id: int | None = None) -> list[dict]:
