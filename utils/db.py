@@ -165,8 +165,24 @@ def save_recipes(recipes: list[dict]) -> None:
 
 
 def get_recipes(recipe_ids: list[int] | None = None) -> list[dict]:
-    """TODO: return recipes from the cache – all of them, or only the given ids."""
-    return []
+    """read recipes from database and give them back as a list of dicts, with list fields already split.
+    If recipe_ids is None, return all recipes. Otherwise return only the recipes with those ids"""
+    with get_connection() as conn:
+        if recipe_ids is not None:
+
+            # suggested by GitHub Copilot (VS Code), reviewed and undeerstood by me.
+            # -TL: instead of manually creating three placeholders ?, ?, ?; the code looks at how many id's we have an adds the corresponding number of placeholders
+            placeholders = ','.join('?' * len(recipe_ids))
+            rows = conn.execute(f"SELECT * FROM recipes WHERE id IN ({placeholders})", recipe_ids).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM recipes").fetchall()
+    recipes = []
+    for row in rows:
+        recipe = dict(row)
+        for field in ("cuisines", "diets", "ingredients"):
+            recipe[field] = from_csv(recipe[field])
+        recipes.append(recipe)
+    return recipes
 
 
 def save_rating(flatmate_id: int, recipe_id: int, liked: bool) -> None:
