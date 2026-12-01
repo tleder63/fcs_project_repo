@@ -138,17 +138,27 @@ def get_flatmates() -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# TODO (Person 1): the functions below are placeholders
+# TODO (Person 1: TL): the functions below are placeholders
 # ---------------------------------------------------------------------------
 def update_flatmate(flatmate_id: int, diet: str, intolerances: list[str],
                     dislikes: list[str], cuisines: list[str]) -> None:
-    """TODO: UPDATE the preferences of an existing flatmate."""
-    raise NotImplementedError
+    """This function updates a flatmate's preferences in the database. -TL"""
+    with get_connection() as conn:
+        # update each preference for a specific flatmate id
+        conn.execute(
+            "UPDATE flatmates SET diet = ?, intolerances = ?, dislikes = ?, cuisines = ? WHERE id = ?",
+            (diet, to_csv(intolerances), to_csv(dislikes), to_csv(cuisines), flatmate_id),
+        )
 
 
 def delete_flatmate(flatmate_id: int) -> None:
-    """TODO: DELETE a flatmate (their ratings disappear too, see ON DELETE CASCADE)."""
-    raise NotImplementedError
+    """This function deletes a flatmate and all their ratings from the database."""
+    with get_connection() as conn:
+        # Only delete the row with a specific flatmate id, so that we don't accidentally delete all flatmates. -TL
+        conn.execute(
+            "DELETE FROM flatmates WHERE id = ?",
+            (flatmate_id,),
+        )
 
 
 def save_recipes(recipes: list[dict]) -> None:
@@ -221,10 +231,33 @@ def get_ratings(flatmate_id: int | None = None) -> list[dict]:
 
 
 def get_cached_search(query_key: str) -> list[int] | None:
-    """TODO: return the recipe ids stored for this search, or None if not cached."""
-    return None
+    """This function checks if a search query has been cached in the database. If it has, it returns the list of recipe IDs associated with that query. If not, it returns None."""
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT recipe_ids FROM search_cache WHERE query_key = ?",
+            (query_key,),
+        ).fetchone()
 
+    # if there is no row, return None to indicate that the search is not cached
+    if row is None:
+        return None
+
+    # the ids are stored as text, so turn them back into numbers
+    ids = []
+    for id_text in from_csv(row["recipe_ids"]):
+        ids.append(int(id_text))
+    return ids
 
 def save_cached_search(query_key: str, recipe_ids: list[int]) -> None:
-    """TODO: store which recipe ids a search returned."""
-    raise NotImplementedError
+    """this function saves the results of a search query in the database, so that we don't have to call the API again for the same query. It takes a query_key (a string that uniquely identifies the search) and a list of recipe IDs that were returned by the search."""
+    # to_csv only works with text, so we turn the numbers into text first -TL
+    id_texts = []
+    for recipe_id in recipe_ids:
+        id_texts.append(str(recipe_id))
+
+    with get_connection() as conn:
+        # Insert or replace is used so that later searches overwrite the earlier ones. This is important because using insert would throw an error if the same search is done again. -TL
+        conn.execute(
+            "INSERT OR REPLACE INTO search_cache (query_key, recipe_ids) VALUES (?, ?)",
+            (query_key, to_csv(id_texts)),
+        )
