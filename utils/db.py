@@ -138,17 +138,27 @@ def get_flatmates() -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# TODO (Person 1): the functions below are placeholders
+# TODO (Person 1: TL): the functions below are placeholders
 # ---------------------------------------------------------------------------
 def update_flatmate(flatmate_id: int, diet: str, intolerances: list[str],
                     dislikes: list[str], cuisines: list[str]) -> None:
-    """TODO: UPDATE the preferences of an existing flatmate."""
-    raise NotImplementedError
+    """This function updates a flatmate's preferences in the database. -TL"""
+    with get_connection() as conn:
+        # update each preference for a specific flatmate id
+        conn.execute(
+            "UPDATE flatmates SET diet = ?, intolerances = ?, dislikes = ?, cuisines = ? WHERE id = ?",
+            (diet, to_csv(intolerances), to_csv(dislikes), to_csv(cuisines), flatmate_id),
+        )
 
 
 def delete_flatmate(flatmate_id: int) -> None:
-    """TODO: DELETE a flatmate (their ratings disappear too, see ON DELETE CASCADE)."""
-    raise NotImplementedError
+    """This function deletes a flatmate and all their ratings from the database."""
+    with get_connection() as conn:
+        # Only delete the row with a specific flatmate id, so that we don't accidentally delete all flatmates. -TL
+        conn.execute(
+            "DELETE FROM flatmates WHERE id = ?",
+            (flatmate_id,),
+        )
 
 
 def save_recipes(recipes: list[dict]) -> None:
