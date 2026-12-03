@@ -25,14 +25,6 @@ back to a simple score from the stated preferences instead.
 
 --- AI-generated (Claude, 23.11.2026): module structure, docstrings and function
 signatures; prompt: "skeleton for a flat-share recipe recommender in Streamlit".
-
---- AI-assisted (Claude, 02.12.2026): build_features(), train_model(),
-predict_like_probability() and group_score() written with Claude, reviewed
-and understood by Eléonore. Prompt: "implement the Person 3 TODOs in
-utils/model.py: one-hot features over the fixed cuisine/diet vocabulary so
-train and predict always line up, a LogisticRegression per flatmate with a
-train/test accuracy check, and a cold-start fallback using the flatmate's
-stated cuisine preferences." -EV ---
 """
 
 import joblib
