@@ -25,12 +25,15 @@ back to a simple score from the stated preferences instead.
 
 --- AI-generated (Claude, 23.11.2026): module structure, docstrings and function
 signatures; prompt: "skeleton for a flat-share recipe recommender in Streamlit".
-The function bodies are written by the team. ---
 """
 
+import joblib
 import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
 
-from utils.constants import MODELS_DIR
+from utils.constants import CUISINES, DIETS, MODELS_DIR
+from utils.db import get_flatmates, get_ratings
 
 MIN_RATINGS = 10   # below this, use the fallback score
 
@@ -38,41 +41,92 @@ MIN_RATINGS = 10   # below this, use the fallback score
 def build_features(recipes: list[dict]) -> pd.DataFrame:
     """Turn recipe dicts into a numeric feature table (one row per recipe).
 
-    TODO (Person 3): one-hot encode cuisines/diets (pd.get_dummies or
-    sklearn MultiLabelBinarizer), add numeric columns, fill missing values.
-    IMPORTANT: training and prediction must produce the same columns –
-    store the column list together with the model.
+    One-hot encoding over the FIXED vocabulary in utils.constants (not just
+    whatever cuisines/diets happen to appear in `recipes`) is what keeps
+    training and prediction columns identical, as the module docstring
+    warns is important – a recipe missing a cuisine just gets a 0 column
+    instead of a differently-shaped table.
     """
-    raise NotImplementedError
+    rows = []
+    for recipe in recipes:
+        row = {
+            "ready_in_minutes": recipe.get("ready_in_minutes") or 0,
+            "calories": recipe.get("calories") or 0,
+        }
+        recipe_cuisines = recipe.get("cuisines") or []
+        recipe_diets = recipe.get("diets") or []
+        for cuisine in CUISINES:
+            row[f"cuisine_{cuisine}"] = int(cuisine in recipe_cuisines)
+        for diet in DIETS:
+            row[f"diet_{diet}"] = int(diet in recipe_diets)
+        rows.append(row)
+    return pd.DataFrame(rows, index=[recipe["id"] for recipe in recipes])
 
 
-def train_model(flatmate_id: int):
-    """Train and save a model for one flatmate.
-
-    TODO (Person 3):
-      - ratings = db.get_ratings(flatmate_id); return None if < MIN_RATINGS
-      - X = build_features(...), y = liked column
-      - fit the model, check accuracy (train/test split or cross-validation –
-        nice to show in the video!)
-      - joblib.dump({"model": model, "columns": X.columns.tolist()},
-                    MODELS_DIR / f"flatmate_{flatmate_id}.joblib")
+def train_model(flatmate_id: int) -> float | None:
+    """Train and save a model for one flatmate. Returns the test accuracy,
+    or None if there aren't enough ratings yet (nothing is saved then).
     """
-    raise NotImplementedError
+    ratings = get_ratings(flatmate_id)
+    if len(ratings) < MIN_RATINGS:
+        return None
+
+    # get_ratings() already joins in every recipe column we need, so the
+    # rating rows themselves are exactly what build_features() expects.
+    features = build_features(ratings)
+    labels = [rating["liked"] for rating in ratings]
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        features, labels, test_size=0.25, random_state=42
+    )
+    model = LogisticRegression(max_iter=1000)
+    model.fit(X_train, y_train)
+    accuracy = model.score(X_test, y_test) if len(X_test) else float("nan")
+
+    MODELS_DIR.mkdir(exist_ok=True)
+    joblib.dump(
+        {"model": model, "columns": features.columns.tolist()},
+        MODELS_DIR / f"flatmate_{flatmate_id}.joblib",
+    )
+    return accuracy
 
 
 def predict_like_probability(flatmate_id: int, recipes: list[dict]) -> list[float]:
     """Return P(like) for each recipe for one flatmate.
 
-    TODO (Person 3): load the saved model (or train it), predict_proba.
-    Placeholder: 0.5 for everything (= "no idea yet"), so the app runs.
+    Uses the saved model if one exists for this flatmate. Otherwise (cold
+    start, fewer than MIN_RATINGS ratings) falls back to a simple score
+    based on how many of the flatmate's stated favourite cuisines the
+    recipe matches – better than a flat 0.5 for everyone, but clearly
+    distinct from a real prediction.
     """
-    return [0.5 for _ in recipes]
+    if not recipes:
+        return []
+
+    model_path = MODELS_DIR / f"flatmate_{flatmate_id}.joblib"
+    if model_path.exists():
+        saved = joblib.load(model_path)
+        features = build_features(recipes).reindex(columns=saved["columns"], fill_value=0)
+        return list(saved["model"].predict_proba(features)[:, 1])
+
+    flatmate = next((m for m in get_flatmates() if m["id"] == flatmate_id), None)
+    liked_cuisines = set(flatmate["cuisines"]) if flatmate else set()
+    scores = []
+    for recipe in recipes:
+        overlap = len(liked_cuisines & set(recipe.get("cuisines") or []))
+        scores.append(min(0.5 + 0.15 * overlap, 0.95))
+    return scores
 
 
 def group_score(probabilities: list[float], strategy: str = "least_misery") -> float:
     """Combine the probabilities of all people eating into one group score.
 
     probabilities: one value per selected flatmate, for ONE recipe.
-    TODO (Person 3): implement "average" and "least_misery".
+    "average" rewards the best overall fit; "least_misery" makes sure
+    nobody ends up with a recipe they're predicted to dislike.
     """
-    return 0.5
+    if not probabilities:
+        return 0.5
+    if strategy == "average":
+        return sum(probabilities) / len(probabilities)
+    return min(probabilities)
