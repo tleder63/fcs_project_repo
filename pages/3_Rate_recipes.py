@@ -6,12 +6,6 @@ Covers graded requirements 4 (interaction) and 5 (machine learning).
 
 --- AI-generated (Claude, 23.11.2026): page outline only; prompt: "skeleton
 for a flat-share recipe recommender in Streamlit".
-
---- AI-assisted (Claude, 02.12.2026): the rating flow and "Train my model"
-button written with Claude, reviewed and understood by Eléonore. Prompt:
-"implement the Person 3 TODOs: show one unrated recipe at a time with
-👍/👎 buttons that save via db.save_rating(), then a train button that calls
-model.train_model() and shows its accuracy." -EV ---
 """
 
 import streamlit as st
