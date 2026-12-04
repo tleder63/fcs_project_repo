@@ -17,11 +17,13 @@ expected output format; prompt: "skeleton for a flat-share recipe recommender
 in Streamlit". The function bodies are written by the team. ---
 """
 
-# Order from least to most strict. TODO: decide how to handle "Gluten Free",
-# "Ketogenic", "Paleo" – they are not stricter/looser than vegetarian, they are
-# different. Idea: treat Gluten Free as the intolerance "Gluten" instead.
+# Order from least to most strict
+# "Gluten free" is treated as the intolerance "Gluten"
+# Ketogenic and Paleo can't be ranked --> added as extra diets
+
 DIET_STRICTNESS = ["None", "Pescetarian", "Vegetarian", "Vegan"]
 
+special_diets = ["Ketogenic", "Paleo"]
 
 def combine_preferences(flatmates: list[dict]) -> dict:
     """Merge the preferences of the selected flatmates into one set of filters.
@@ -35,17 +37,65 @@ def combine_preferences(flatmates: list[dict]) -> dict:
             "exclude_ingredients": ["mushrooms"],
             "cuisines": [],            # don't filter by cuisine – see cuisine_votes
         }
-
-    TODO (Person 2): implement the rules from the module docstring.
-    Placeholder: returns "no filters" so the app already runs.
     """
-    return {"diet": None, "intolerances": [], "exclude_ingredients": [], "cuisines": []}
 
+    intolerances = []
+    dislikes = []
+    extra_diets = []
+    strictest_diet = "None"
+
+    for person in flatmates:
+        # if anyone has an intolerance, it counts for everyone
+        for item in person["intolerances"]:
+            if item not in intolerances:
+                intolerances.append(item)
+
+        # disliked ingredients are excluded
+        for item in person["dislikes"]:
+            if item not in dislikes:
+                dislikes.append(item)
+
+        # diet: strictest wins
+        diet = person["diet"]
+        if diet == "Gluten Free":
+            if "Gluten" not in intolerances:
+                intolerances.append("Gluten")
+        elif diet in special_diets:
+            if diet not in extra_diets:
+                extra_diets.append(diet)
+        elif diet in DIET_STRICTNESS:
+            if DIET_STRICTNESS.index(diet) > DIET_STRICTNESS.index(strictest_diet):
+                strictest_diet = diet
+
+    # put diets together e. g. ["Vegan", "Paleo"] --> "Vegan,Paleo"
+    all_diets = []
+    if strictest_diet != "None":
+        all_diets.append(strictest_diet)
+    for diet in extra_diets:
+        all_diets.append(diet)
+
+    if len(all_diets) == 0:
+        diet_filter = None
+    else:
+        diet_filter = ",".join(all_diets)
+
+    return {
+        "diet": diet_filter,
+        "intolerances": sorted(intolerances),
+        "exclude_ingredients": sorted(dislikes),
+        "cuisines": []}
 
 def cuisine_votes(flatmates: list[dict]) -> dict[str, int]:
     """Count how many of the selected flatmates like each cuisine.
 
     Example: {"Italian": 3, "Thai": 1}. Used to rank recipes and for a chart.
-    TODO (Person 2): implement (hint: collections.Counter).
     """
-    return {}
+    votes = {}
+    for person in flatmates:
+        for cuisine in person["cuisines"]:
+            if cuisine in votes:
+                votes[cuisine] += 1
+            else:
+                votes[cuisine] = 1
+
+    return votes
