@@ -5,8 +5,7 @@ All calls to the Spoonacular API go through this file. Covers graded
 requirement 2 (data loaded via an API).
 
 The free Spoonacular plan has a small daily quota, so every result should be
-cached in the database (utils/db.py) and reused – see the TODO in
-search_recipes_cached().
+cached in the database (utils/db.py) and reused – see search_recipes_cached().
 
 API key: put it in .streamlit/secrets.toml (never in the code):
     SPOONACULAR_API_KEY = "your-key"
@@ -18,6 +17,7 @@ Streamlit". Functions marked TODO are written by the team. ---
 
 import requests
 import streamlit as st
+from utils.db import get_cached_search, get_recipes, save_cached_search, save_recipes
 
 BASE_URL = "https://api.spoonacular.com"
 TIMEOUT_SECONDS = 15
@@ -95,16 +95,41 @@ def parse_recipe(raw: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# TODO (Person 2)
+# Person 2
 # ---------------------------------------------------------------------------
 def search_recipes_cached(**filters) -> list[dict]:
-    """TODO: same as search_recipes(), but check the database first.
+    """Same as search_recipes(), but check the database first.
 
-    Suggested steps:
+    Steps:
       1. Build a query_key string from the filters (e.g. "pasta|Vegetarian|Peanut").
       2. db.get_cached_search(query_key) -> if ids found, return db.get_recipes(ids).
       3. Otherwise call search_recipes(**filters), then db.save_recipes(...)
          and db.save_cached_search(query_key, [r["id"] for r in recipes]).
-    Until this is done, it simply calls the API directly.
     """
-    return search_recipes(**filters)
+    # key that describes this search
+    query_key = ""
+    for name in sorted(filters):
+        value = filters[name]
+        if type(value) == list:
+            value = ",".join(sorted(value))
+        query_key += name + "=" + str(value) + "|"
+
+    # was the search done before
+    cached_recipe_numbers = get_cached_search(query_key)
+    if cached_recipe_numbers:
+        return get_recipes(cached_recipe_numbers)
+
+    # search API and store results
+    try:
+        recipes = search_recipes(**filters)
+    except requests.exceptions.RequestException:
+        st.error("could not reach Spoonacular API, check internet connection")
+        return []
+
+    if len(recipes) > 0:
+        save_recipes(recipes)
+        recipe_numbers = []
+        for recipe in recipes:
+            recipe_numbers.append(recipe["id"])
+        save_cached_search(query_key, recipe_numbers)
+    return recipes
