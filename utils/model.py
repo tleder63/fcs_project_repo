@@ -54,11 +54,14 @@ def build_features(recipes: list[dict]) -> pd.DataFrame:
             "calories": recipe.get("calories") or 0,
         }
         recipe_cuisines = recipe.get("cuisines") or []
-        recipe_diets = recipe.get("diets") or []
+
+        # bug fix, spoonacular sends diets in lowercase, ours are capitalised, so we need to normalise them to match
+        recipe_diets = [d.lower() for d in (recipe.get("diets") or [])]
+
         for cuisine in CUISINES:
             row[f"cuisine_{cuisine}"] = int(cuisine in recipe_cuisines)
         for diet in DIETS:
-            row[f"diet_{diet}"] = int(diet in recipe_diets)
+            row[f"diet_{diet}"] = int(diet.lower() in recipe_diets)
         rows.append(row)
     return pd.DataFrame(rows, index=[recipe["id"] for recipe in recipes])
 
@@ -79,6 +82,11 @@ def train_model(flatmate_id: int) -> float | None:
     X_train, X_test, y_train, y_test = train_test_split(
         features, labels, test_size=0.25, random_state=42
     )
+
+    # Bug fix: the model needs at least one thumb up and one thumb down to train, otherwise it will throw an error. If this happens, we return None.
+    if len(set(y_train)) < 2:
+        return None
+
     model = LogisticRegression(max_iter=1000)
     model.fit(X_train, y_train)
     accuracy = model.score(X_test, y_test) if len(X_test) else float("nan")

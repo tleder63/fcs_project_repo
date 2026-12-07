@@ -72,6 +72,6 @@ if st.button("Train my model", disabled=len(rated_ids) < MIN_RATINGS, type="prim
     with st.spinner("Training..."):
         accuracy = train_model(flatmate_id)
     if accuracy is None:
-        st.warning(f"Still need at least {MIN_RATINGS} ratings to train.")
+        st.warning(f"Still need at least {MIN_RATINGS} ratings, including both likes and dislikes, to train.")
     else:
         st.success(f"Model trained! Test accuracy: {accuracy:.0%}")
