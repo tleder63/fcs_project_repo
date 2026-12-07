@@ -13,13 +13,13 @@ import sqlite3
 import streamlit as st
 
 from utils.constants import CUISINES, DIETS, INTOLERANCES
-from utils.db import add_flatmate, get_flatmates, init_db
+from utils.db import add_flatmate, delete_flatmate, get_flatmates, init_db
 
 init_db()
 st.title("👥 Flatmates")
 
 # ---------------------------------------------------------------------------
-# Add a flatmate (finished example)
+# TODO: Add a flatmate (finished example)
 # ---------------------------------------------------------------------------
 with st.form("add_flatmate", clear_on_submit=True):
     st.subheader("Add a flatmate")
@@ -43,7 +43,7 @@ if submitted:
             st.error(f"There is already a flatmate called {name}.")
 
 # ---------------------------------------------------------------------------
-# List of flatmates
+# TODO: List of flatmates
 # ---------------------------------------------------------------------------
 st.subheader("Current flatmates")
 flatmates = get_flatmates()
@@ -56,6 +56,8 @@ for mate in flatmates:
         st.write(f"**Intolerances:** {', '.join(mate['intolerances']) or '–'}")
         st.write(f"**Doesn't eat:** {', '.join(mate['dislikes']) or '–'}")
         st.write(f"**Favourite cuisines:** {', '.join(mate['cuisines']) or '–'}")
-        # TODO (Person 1): "Edit" and "Delete" buttons using
-        # db.update_flatmate() / db.delete_flatmate(). Use a unique key per
-        # button, e.g. st.button("Delete", key=f"del_{mate['id']}").
+
+        # creates a delete button for each flatmate, identifed by their ID
+        if st.button("Delete", key=f"delete_{mate['id']}"):
+            delete_flatmate(mate["id"])
+            st.rerun()
