@@ -1,5 +1,5 @@
 """
-Page: manage flatmates and their preferences – OWNER: Person 1
+Page: manage flatmates and their preferences – OWNER: TL
 
 Covers graded requirement 4 (user interaction: adding data).
 
@@ -13,13 +13,13 @@ import sqlite3
 import streamlit as st
 
 from utils.constants import CUISINES, DIETS, INTOLERANCES
-from utils.db import add_flatmate, get_flatmates, init_db
+from utils.db import add_flatmate, delete_flatmate, update_flatmate, get_flatmates, init_db
 
 init_db()
 st.title("👥 Flatmates")
 
 # ---------------------------------------------------------------------------
-# Add a flatmate (finished example)
+# Adding a flatmate form
 # ---------------------------------------------------------------------------
 with st.form("add_flatmate", clear_on_submit=True):
     st.subheader("Add a flatmate")
@@ -43,7 +43,7 @@ if submitted:
             st.error(f"There is already a flatmate called {name}.")
 
 # ---------------------------------------------------------------------------
-# List of flatmates
+# Listing current flatmates and their preferences
 # ---------------------------------------------------------------------------
 st.subheader("Current flatmates")
 flatmates = get_flatmates()
@@ -56,6 +56,33 @@ for mate in flatmates:
         st.write(f"**Intolerances:** {', '.join(mate['intolerances']) or '–'}")
         st.write(f"**Doesn't eat:** {', '.join(mate['dislikes']) or '–'}")
         st.write(f"**Favourite cuisines:** {', '.join(mate['cuisines']) or '–'}")
-        # TODO (Person 1): "Edit" and "Delete" buttons using
-        # db.update_flatmate() / db.delete_flatmate(). Use a unique key per
-        # button, e.g. st.button("Delete", key=f"del_{mate['id']}").
+
+        # creates a delete button for each flatmate, identifed by their ID
+        if st.button("Delete", key=f"delete_{mate['id']}"):
+            delete_flatmate(mate["id"])
+            st.rerun()
+
+        # editing flatmate preferences (intolerances, dislikes, cuisines)
+        with st.form(f"edit_{mate['id']}"):
+            st.write("**Edit preferences**")
+            new_diet = st.selectbox("Diet", DIETS, index=DIETS.index(mate["diet"]),
+                                    key=f"edit_diet_{mate['id']}")
+            new_intolerances = st.multiselect("Allergies / intolerances", INTOLERANCES,
+                                              default=mate["intolerances"],
+                                              key=f"edit_intolerances_{mate['id']}")
+            
+            new_dislikes_text = st.text_input("Ingredients you don't eat (comma-separated)",
+                                              value=", ".join(mate["dislikes"]),
+                                              key=f"edit_dislikes_{mate['id']}")
+            
+            new_cuisines = st.multiselect("Favourite cuisines", CUISINES,
+                                          default=mate["cuisines"],
+                                          key=f"edit_cuisines_{mate['id']}")
+
+            if st.form_submit_button("Save changes"):
+                # turning the dislikes into a list
+                new_dislikes = [d.strip() for d in new_dislikes_text.split(",") if d.strip()]
+
+                # saving new preferences to the database
+                update_flatmate(mate["id"], new_diet, new_intolerances, new_dislikes, new_cuisines)
+                st.rerun()
