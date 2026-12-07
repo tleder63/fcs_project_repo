@@ -138,7 +138,7 @@ def get_flatmates() -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# Done. (Person 1: TL): the functions below are placeholders
+# Updating and deleting flatmates, search cache
 # ---------------------------------------------------------------------------
 def update_flatmate(flatmate_id: int, diet: str, intolerances: list[str],
                     dislikes: list[str], cuisines: list[str]) -> None:
