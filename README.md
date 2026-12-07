@@ -62,4 +62,4 @@ Per HSG rules, AI-generated code is marked in the source code.
   structure, database schema, the Spoonacular wrapper, page outlines and
   docstrings. Each file's header says exactly which parts. Prompt: *"skeleton
   for a flat-share recipe recommender in Streamlit"*.
-- Add any further AI use here (tool, date, what for).
+- VS Code copilot (Automatic)
