@@ -12,7 +12,7 @@ recommender in Streamlit"; reviewed by the team --- (see README, "AI use")
 
 import streamlit as st
 
-from utils.db import get_flatmates, get_ratings, init_db
+from utils.db import get_flatmates, init_db
 
 st.set_page_config(page_title="FlatFood", page_icon="🍲", layout="wide")
 
@@ -22,7 +22,7 @@ init_db()
 st.title("🍲 FlatFood")
 st.subheader("What should we cook tonight – that everyone can and will eat?")
 
-# Problem statement (graded requirement 1)
+# TODO (Person 4): write the problem statement here (graded requirement 1).
 st.write(
     "Shared flats waste time and food deciding what to cook when flatmates "
     "have different diets, allergies and tastes. FlatFood combines everyone's "
@@ -32,7 +32,7 @@ st.write(
 flatmates = get_flatmates()
 col1, col2 = st.columns(2)
 col1.metric("Flatmates", len(flatmates))
-col2.metric("Ratings so far", len(get_ratings()))
+col2.metric("Ratings so far", "–")   # TODO: len(db.get_ratings()) once implemented
 
 st.markdown(
     """
