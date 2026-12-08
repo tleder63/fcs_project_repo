@@ -23,7 +23,7 @@ pip install -r requirements.txt
 # and paste your Spoonacular key into it
 
 # 4. start the app
-streamlit run app.py
+streamlit run Home.py
 ```
 
 The SQLite database (`data/flatshare.db`) is created automatically on first start.
@@ -35,7 +35,7 @@ The SQLite database (`data/flatshare.db`) is created automatically on first star
 | `utils/db.py`, `pages/1_Flatmates.py` | SQLite tables, flatmate management | Tim | 2, 4 |
 | `utils/api.py`, `utils/preferences.py`, `pages/2_Whats_for_dinner.py` | Spoonacular API + caching, combining preferences, suggestions | Justus | 2, 4 |
 | `utils/model.py`, `pages/3_Rate_recipes.py` | Ratings, ML model, group score | Eléonore | 4, 5 |
-| `pages/4_Insights.py`, `app.py`, README, video | Charts, home page, presentation | Beni | 1, 3 |
+| `pages/4_Insights.py`, `Home.py`, README, video | Charts, home page, presentation | Beni | 1, 3 |
 | `utils/constants.py` | Shared option lists and paths | everyone | – |
 
 Everyone is responsible for comments (req. 6).

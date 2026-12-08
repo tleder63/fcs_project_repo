@@ -61,7 +61,7 @@ def get_connection():
 
 
 # ---------------------------------------------------------------------------
-# Schema – called once at app start (app.py). Safe to call repeatedly.
+# Schema – called once at app start (Home.py). Safe to call repeatedly.
 # ---------------------------------------------------------------------------
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS flatmates (

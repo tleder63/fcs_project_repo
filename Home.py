@@ -1,7 +1,7 @@
 """
 FlatFood – recipe recommendations for shared flats.  (working title, rename freely)
 
-Home page / entry point. Run with:   streamlit run app.py
+Home page / entry point. Run with:   streamlit run Home.py
 The other pages live in the pages/ folder and appear in the sidebar automatically.
 
 OWNER: Beni (home page text, overall look)

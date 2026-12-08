@@ -65,7 +65,7 @@ def search_recipes(query: str = "", diet: str | None = None,
     response = requests.get(f"{BASE_URL}/recipes/complexSearch",
                             params=params, timeout=TIMEOUT_SECONDS)
     if response.status_code == 402:
-        st.error("Daily Spoonacular quota used up – try again tomorrow or use cached recipes.")
+        st.error("Daily Spoonacular quota used up – try again tomorrow.")
         return []
     response.raise_for_status()
     return [parse_recipe(item) for item in response.json().get("results", [])]
@@ -123,7 +123,7 @@ def search_recipes_cached(**filters) -> list[dict]:
     try:
         recipes = search_recipes(**filters)
     except requests.exceptions.RequestException:
-        st.error("could not reach Spoonacular API, check internet connection")
+        st.error("Could not reach the recipe service – please check your internet connection.")
         return []
 
     if len(recipes) > 0:

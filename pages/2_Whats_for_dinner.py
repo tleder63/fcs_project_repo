@@ -29,15 +29,17 @@ names = [m["name"] for m in flatmates]
 selected_names = st.multiselect("Who's eating tonight?", names, default=names)
 query = st.text_input("Anything specific? (optional)", placeholder="e.g. pasta, curry")
 number = st.slider("Number of suggestions", 3, 20, 8)
-strategy = st.radio("Group decision", ["least_misery", "average"], horizontal=True,
-                    help="least_misery: nobody should dislike it. average: best for the group overall.")
+# Internal names stay "least_misery" / "average" (used by model.group_score),
+# the user only sees the readable labels.
+STRATEGY_LABELS = {"least_misery": "Nobody should dislike it",
+                   "average": "Best for the group on average"}
+strategy = st.radio("Group decision", list(STRATEGY_LABELS), horizontal=True,
+                    format_func=lambda key: STRATEGY_LABELS[key])
 
 selected = [m for m in flatmates if m["name"] in selected_names]
 
-# 2. Combined filters (shown so users understand what is happening) ---------
+# 2. Combined filters (used for the search, not shown to the user) ----------
 filters = combine_preferences(selected)
-with st.expander("Combined preferences used for the search"):
-    st.json(filters)
 
 # 3. Search + rank ------------------------------------------------------------
 if st.button("Find recipes", type="primary", disabled=not selected):
