@@ -6,6 +6,8 @@ ratings, so the demo and the video never start with an empty app.
 
 Run once from the project folder:   python seed_demo.py
 (Running it again does no harm: existing flatmates are skipped.)
+
+Code written by Claude
 """
 
 import sqlite3
@@ -98,11 +100,24 @@ for recipe_id, title, minutes, calories, cuisine, diets in demo_recipes:
     })
 save_recipes(recipes)
 
-# 3. Ratings: everyone likes recipes from their favourite cuisines -----------
-#    (simple rule, so the ML model has a clear pattern to learn)
+# 3. Ratings ------------------------------------------------------------------
+#    Main rule: everyone likes their favourite cuisines (clear pattern for the
+#    ML model). Plus one personal habit each, so the ratings look more realistic:
+#      Anna  also likes quick dishes (30 min or less)
+#      Ben   doesn't like light dishes (under 450 kcal), even from his cuisines
+#      Clara also likes vegan dishes from any cuisine
+#      David doesn't like long dishes (over 50 min), even from his cuisines
 for mate in get_flatmates():
     for recipe in recipes:
         liked = recipe["cuisines"][0] in mate["cuisines"]
+        if mate["name"] == "Anna" and recipe["ready_in_minutes"] <= 30:
+            liked = True
+        if mate["name"] == "Ben" and recipe["calories"] < 450:
+            liked = False
+        if mate["name"] == "Clara" and "vegan" in recipe["diets"]:
+            liked = True
+        if mate["name"] == "David" and recipe["ready_in_minutes"] > 50:
+            liked = False
         save_rating(mate["id"], recipe["id"], liked)
 
 print(f"Done: {len(get_flatmates())} flatmates, {len(recipes)} recipes, ratings saved.")

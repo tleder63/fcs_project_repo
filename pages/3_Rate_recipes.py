@@ -27,8 +27,7 @@ flatmate_id = name_to_id[who_name]
 
 recipes = get_recipes()
 if not recipes:
-    st.info("No recipes cached yet – run a search on 'What's for dinner?' first, "
-            "or implement db.get_recipes() / db.save_recipes().")
+    st.info("No recipes yet – run a search on 'What's for dinner?' first.")
     st.stop()
 
 # get_ratings() joins in the recipe columns too, so its "id" field is the
@@ -65,7 +64,7 @@ if unrated:
         save_rating(flatmate_id, recipe["id"], False)
         st.rerun()
 else:
-    st.success("You've rated every cached recipe! Search for more on 'What's for dinner?'.")
+    st.success("You've rated every saved recipe! Search for more on 'What's for dinner?'.")
 
 st.divider()
 if st.button("Train my model", disabled=len(rated_ids) < MIN_RATINGS, type="primary"):
