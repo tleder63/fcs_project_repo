@@ -33,6 +33,7 @@ col1, col2 = st.columns(2)
 col1.metric("Flatmates", len(flatmates))
 col2.metric("Ratings so far", len(get_ratings()))
 
+# --- Claude (Anthropic), 08.12.2026: steps 5 and 6 added for the new pages ---
 st.markdown(
     """
 **How it works**
@@ -40,5 +41,7 @@ st.markdown(
 2. **What's for dinner?** – tick who's eating tonight and get suggestions.
 3. **Rate recipes** – 👍 / 👎 so the app learns your taste.
 4. **Insights** – see how the flat's tastes compare.
+5. **Weekly plan** – get 7 dinners for the week, with variety.
+6. **My lists** – favourites, your own recipe lists and what you cooked.
 """
 )

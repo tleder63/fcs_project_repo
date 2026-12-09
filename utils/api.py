@@ -39,7 +39,8 @@ def search_recipes(query: str = "", diet: str | None = None,
                    intolerances: list[str] | None = None,
                    exclude_ingredients: list[str] | None = None,
                    cuisines: list[str] | None = None,
-                   number: int = 10) -> list[dict]:
+                   number: int = 10,
+                   max_ready_time: int | None = None) -> list[dict]:
     """Call Spoonacular's complexSearch endpoint and return parsed recipes.
 
     Every argument maps onto one API filter, so the combined flat
@@ -61,6 +62,9 @@ def search_recipes(query: str = "", diet: str | None = None,
         params["excludeIngredients"] = ",".join(exclude_ingredients)
     if cuisines:
         params["cuisine"] = ",".join(cuisines)   # comma = OR for cuisines
+    # --- Claude (Anthropic), 08.12.2026: optional limit for the cooking time ---
+    if max_ready_time:
+        params["maxReadyTime"] = max_ready_time
 
     response = requests.get(f"{BASE_URL}/recipes/complexSearch",
                             params=params, timeout=TIMEOUT_SECONDS)

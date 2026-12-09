@@ -108,6 +108,32 @@ def init_db() -> None:
     """Create all tables if they don't exist yet."""
     with get_connection() as conn:
         conn.executescript(SCHEMA)
+        # --- Claude (Anthropic), 08.12.2026: extra tables for history and lists ---
+        conn.executescript(EXTRA_SCHEMA)
+        conn.execute("INSERT OR IGNORE INTO lists (name) VALUES (?)", (FAVOURITES,))
+
+
+# --- Claude (Anthropic), 08.12.2026: tables for cooking history, lists and favourites ---
+FAVOURITES = "⭐ Favourites"      # created automatically, always exists
+
+EXTRA_SCHEMA = """
+CREATE TABLE IF NOT EXISTS cooked (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipe_id  INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    cooked_on  TEXT DEFAULT (date('now'))  -- e.g. "2026-12-08"
+);
+
+CREATE TABLE IF NOT EXISTS lists (
+    id    INTEGER PRIMARY KEY AUTOINCREMENT,
+    name  TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS list_items (
+    list_id    INTEGER NOT NULL REFERENCES lists(id)   ON DELETE CASCADE,
+    recipe_id  INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    PRIMARY KEY (list_id, recipe_id)       -- a recipe can be in a list only once
+);
+"""
 
 
 # ---------------------------------------------------------------------------
@@ -261,3 +287,75 @@ def save_cached_search(query_key: str, recipe_ids: list[int]) -> None:
             "INSERT OR REPLACE INTO search_cache (query_key, recipe_ids) VALUES (?, ?)",
             (query_key, to_csv(id_texts)),
         )
+
+
+# ---------------------------------------------------------------------------
+# --- Claude (Anthropic), 08.12.2026: cooking history, lists and favourites ---
+# ---------------------------------------------------------------------------
+def save_cooked(recipe_id: int) -> None:
+    """Remember that this recipe was cooked today."""
+    with get_connection() as conn:
+        conn.execute("INSERT INTO cooked (recipe_id) VALUES (?)", (recipe_id,))
+
+
+def get_cooked() -> list[dict]:
+    """All cooked meals, newest first, together with the recipe title."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT cooked.cooked_on, recipes.id, recipes.title, recipes.source_url "
+            "FROM cooked JOIN recipes ON cooked.recipe_id = recipes.id "
+            "ORDER BY cooked.cooked_on DESC, cooked.id DESC"
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_recently_cooked_ids(days: int = 7) -> list[int]:
+    """Ids of recipes cooked in the last `days` days."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT DISTINCT recipe_id FROM cooked WHERE cooked_on >= date('now', ?)",
+            (f"-{days} days",),
+        ).fetchall()
+    return [row["recipe_id"] for row in rows]
+
+
+def create_list(name: str) -> None:
+    """Create a new recipe list. Raises sqlite3.IntegrityError if the name exists."""
+    with get_connection() as conn:
+        conn.execute("INSERT INTO lists (name) VALUES (?)", (name.strip(),))
+
+
+def get_lists() -> list[dict]:
+    """All lists, favourites first."""
+    with get_connection() as conn:
+        rows = conn.execute("SELECT * FROM lists ORDER BY id").fetchall()
+    return [dict(row) for row in rows]
+
+
+def delete_list(list_id: int) -> None:
+    """Delete a list (its entries are removed automatically)."""
+    with get_connection() as conn:
+        conn.execute("DELETE FROM lists WHERE id = ?", (list_id,))
+
+
+def add_to_list(list_id: int, recipe_id: int) -> None:
+    """Put a recipe on a list (nothing happens if it is already there)."""
+    with get_connection() as conn:
+        conn.execute("INSERT OR IGNORE INTO list_items (list_id, recipe_id) VALUES (?, ?)",
+                     (list_id, recipe_id))
+
+
+def remove_from_list(list_id: int, recipe_id: int) -> None:
+    """Take a recipe off a list."""
+    with get_connection() as conn:
+        conn.execute("DELETE FROM list_items WHERE list_id = ? AND recipe_id = ?",
+                     (list_id, recipe_id))
+
+
+def get_list_recipes(list_id: int) -> list[dict]:
+    """All recipes on one list."""
+    with get_connection() as conn:
+        rows = conn.execute("SELECT recipe_id FROM list_items WHERE list_id = ?",
+                            (list_id,)).fetchall()
+    ids = [row["recipe_id"] for row in rows]
+    return get_recipes(ids) if ids else []
