@@ -50,6 +50,20 @@ flatmates = get_flatmates()
 if not flatmates:
     st.info("No flatmates yet – add the first one above.")
 
+# --- Claude (Anthropic), 08.12.2026: overview table of everyone's restrictions ---
+if flatmates:
+    overview = []
+    for mate in flatmates:
+        overview.append({
+            "Name": mate["name"],
+            "Diet": mate["diet"],
+            "Intolerances": ", ".join(mate["intolerances"]) or "–",
+            "Doesn't eat": ", ".join(mate["dislikes"]) or "–",
+            "Favourite cuisines": ", ".join(mate["cuisines"]) or "–",
+        })
+    st.dataframe(overview, hide_index=True, width="stretch")
+    st.caption("Open a name below to edit or delete.")
+
 for mate in flatmates:
     with st.expander(mate["name"]):
         st.write(f"**Diet:** {mate['diet']}")

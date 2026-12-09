@@ -7,7 +7,7 @@ ratings, so the demo and the video never start with an empty app.
 Run once from the project folder:   python seed_demo.py
 (Running it again does no harm: existing flatmates are skipped.)
 
-Code written by Claude
+--- AI-generated (Claude, Anthropic, 08.12.2026): whole file; reviewed by the team. ---
 """
 
 import sqlite3
@@ -84,6 +84,59 @@ demo_recipes = [
     (900048, "Mango Sticky Rice",     30, 450, "Thai",    ["vegan", "gluten free"]),
 ]
 
+# --- Claude (Anthropic), 08.12.2026: a few main ingredients per demo recipe,
+# so the ingredient list and the shopping list also work without the API ---
+demo_ingredients = {
+    "Pasta al Pomodoro": ["spaghetti", "tomatoes", "garlic", "basil"],
+    "Vegetable Curry": ["potatoes", "carrots", "coconut milk", "curry paste"],
+    "Chicken Tacos": ["chicken breast", "tortillas", "tomatoes", "onion"],
+    "Thai Green Curry": ["green curry paste", "coconut milk", "tofu", "rice"],
+    "Cheeseburger": ["beef patty", "burger buns", "cheddar", "lettuce"],
+    "Mushroom Risotto": ["risotto rice", "mushrooms", "parmesan", "onion"],
+    "Bean Burrito": ["black beans", "tortillas", "rice", "salsa"],
+    "Palak Paneer": ["spinach", "paneer", "onion", "garlic"],
+    "Pad Thai": ["rice noodles", "eggs", "peanuts", "bean sprouts"],
+    "Margherita Pizza": ["pizza dough", "tomatoes", "mozzarella", "basil"],
+    "Chili sin Carne": ["kidney beans", "tomatoes", "bell pepper", "onion"],
+    "Caesar Salad": ["romaine lettuce", "parmesan", "croutons", "chicken breast"],
+    "Lasagne": ["lasagne sheets", "minced beef", "tomatoes", "mozzarella"],
+    "Chana Masala": ["chickpeas", "tomatoes", "onion", "garam masala"],
+    "Beef Enchiladas": ["minced beef", "tortillas", "cheddar", "salsa"],
+    "Tom Kha Soup": ["coconut milk", "mushrooms", "lemongrass", "chicken breast"],
+    "BBQ Ribs": ["pork ribs", "bbq sauce", "potatoes", "corn"],
+    "Pesto Gnocchi": ["gnocchi", "basil pesto", "parmesan", "cherry tomatoes"],
+    "Butter Chicken": ["chicken breast", "tomatoes", "cream", "rice"],
+    "Guacamole Bowl": ["avocado", "rice", "black beans", "lime"],
+    "Massaman Curry": ["beef", "potatoes", "coconut milk", "peanuts"],
+    "Mac and Cheese": ["macaroni", "cheddar", "milk", "butter"],
+    "Minestrone": ["vegetable broth", "carrots", "beans", "pasta"],
+    "Dal Tadka": ["red lentils", "tomatoes", "garlic", "cumin"],
+    "Spaghetti Carbonara": ["spaghetti", "eggs", "bacon", "parmesan"],
+    "Aloo Gobi": ["potatoes", "cauliflower", "onion", "turmeric"],
+    "Quesadillas": ["tortillas", "cheddar", "bell pepper", "onion"],
+    "Red Thai Curry": ["red curry paste", "coconut milk", "chicken breast", "rice"],
+    "Pulled Pork Burger": ["pork shoulder", "burger buns", "bbq sauce", "coleslaw"],
+    "Penne Arrabbiata": ["penne", "tomatoes", "garlic", "chili"],
+    "Chicken Tikka Masala": ["chicken breast", "yogurt", "tomatoes", "rice"],
+    "Fajitas": ["chicken breast", "bell pepper", "tortillas", "onion"],
+    "Thai Basil Stir Fry": ["chicken breast", "thai basil", "rice", "soy sauce"],
+    "Pancakes": ["flour", "eggs", "milk", "maple syrup"],
+    "Ravioli": ["ravioli", "butter", "sage", "parmesan"],
+    "Vegetable Biryani": ["basmati rice", "carrots", "peas", "biryani spices"],
+    "Burrito Bowl": ["rice", "black beans", "corn", "salsa"],
+    "Green Papaya Salad": ["green papaya", "lime", "chili", "peanuts"],
+    "Fried Chicken": ["chicken thighs", "flour", "eggs", "potatoes"],
+    "Risotto alla Milanese": ["risotto rice", "saffron", "parmesan", "onion"],
+    "Samosas": ["pastry dough", "potatoes", "peas", "cumin"],
+    "Nachos": ["tortilla chips", "cheddar", "salsa", "jalapenos"],
+    "Panang Curry": ["panang curry paste", "coconut milk", "beef", "rice"],
+    "Clam Chowder": ["clams", "potatoes", "cream", "onion"],
+    "Focaccia": ["flour", "olive oil", "rosemary", "yeast"],
+    "Lamb Rogan Josh": ["lamb", "yogurt", "onion", "rice"],
+    "Tortilla Soup": ["tomatoes", "tortilla chips", "black beans", "avocado"],
+    "Mango Sticky Rice": ["sticky rice", "mango", "coconut milk", "sugar"],
+}
+
 recipes = []
 for recipe_id, title, minutes, calories, cuisine, diets in demo_recipes:
     recipes.append({
@@ -95,7 +148,7 @@ for recipe_id, title, minutes, calories, cuisine, diets in demo_recipes:
         "calories": calories,
         "cuisines": [cuisine],
         "diets": diets,
-        "ingredients": [],
+        "ingredients": demo_ingredients.get(title, []),
         "source_url": None,
     })
 save_recipes(recipes)
