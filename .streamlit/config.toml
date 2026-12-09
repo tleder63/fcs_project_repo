@@ -1,0 +1,24 @@
+# FlatFood look & feel – only colours/styling, no code changes.
+# Streamlit reads this file automatically; restart `streamlit run Home.py` after editing.
+
+[theme]
+base = "light"
+primaryColor = "#E4572E"              # tomato red: buttons, sliders, selected items
+backgroundColor = "#FFFBF5"           # warm cream page background
+secondaryBackgroundColor = "#F6EBDD"  # input fields, cards, metric boxes
+textColor = "#2B2622"                 # soft dark brown instead of pure black
+linkColor = "#C2410C"
+borderColor = "#EAD8C3"
+showWidgetBorder = true
+baseRadius = "large"                  # rounder corners on buttons, cards, inputs
+font = "sans-serif"
+
+# Colours used for the series in the Insights charts (one per flatmate / cuisine)
+chartCategoricalColors = ["#E4572E", "#F3A712", "#4C9F70", "#2E86AB", "#A23B72", "#8C6A4F", "#F28C6B", "#6C757D"]
+
+[theme.sidebar]
+backgroundColor = "#F3E3CF"
+secondaryBackgroundColor = "#FFFBF5"
+
+[client]
+toolbarMode = "minimal"               # hides the developer menu in the top right

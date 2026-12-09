@@ -19,8 +19,10 @@ from utils.db import (FAVOURITES, add_to_list, get_lists, get_recently_cooked_id
 from utils.model import group_score, predict_like_probability
 from utils.preferences import combine_preferences, cuisine_votes
 
+st.set_page_config(page_title="What's for dinner? · FlatFood", page_icon="🍽️", layout="wide")
 init_db()
 st.title("🍽️ What's for dinner?")
+st.caption("Pick who's eating, and FlatFood finds recipes that fit everyone.")
 
 flatmates = get_flatmates()
 if not flatmates:
@@ -28,17 +30,21 @@ if not flatmates:
     st.stop()
 
 # 1. Who is eating? -----------------------------------------------------------
+# Layout only (Claude, 09.12.2026): all search settings in one box
+search_box = st.container(border=True)
 names = [m["name"] for m in flatmates]
-selected_names = st.multiselect("Who's eating tonight?", names, default=names)
-query = st.text_input("Anything specific? (optional)", placeholder="e.g. pasta, curry")
-number = st.slider("Number of suggestions", 3, 20, 8)
+selected_names = search_box.multiselect("👥 Who's eating tonight?", names, default=names)
+col_query, col_number, col_time = search_box.columns(3)
+query = col_query.text_input("🔎 Anything specific? (optional)", placeholder="e.g. pasta, curry")
+number = col_number.slider("Number of suggestions", 3, 20, 8)
 # --- Claude (Anthropic), 08.12.2026: filter by cooking time (120 = no limit) ---
-max_minutes = st.slider("Max. cooking time (minutes)", 10, 120, 120, step=5)
+max_minutes = col_time.slider("⏱️ Max. cooking time (minutes)", 10, 120, 120, step=5,
+                              help="120 = no limit")
 # Internal names stay "least_misery" / "average" (used by model.group_score),
 # the user only sees the readable labels.
 STRATEGY_LABELS = {"least_misery": "Nobody should dislike it",
                    "average": "Best for the group on average"}
-strategy = st.radio("Group decision", list(STRATEGY_LABELS), horizontal=True,
+strategy = search_box.radio("⚖️ Group decision", list(STRATEGY_LABELS), horizontal=True,
                     format_func=lambda key: STRATEGY_LABELS[key])
 
 selected = [m for m in flatmates if m["name"] in selected_names]
@@ -49,7 +55,7 @@ filters = combine_preferences(selected)
 # 3. Search + rank ------------------------------------------------------------
 # --- Claude (Anthropic), 08.12.2026: results are kept in st.session_state, so the
 # buttons on the recipe cards (cooked, favourite, list) still work after a click.
-if st.button("Find recipes", type="primary", disabled=not selected):
+if search_box.button("🔍 Find recipes", type="primary", disabled=not selected):
     time_filter = max_minutes if max_minutes < 120 else None
     with st.spinner("Asking Spoonacular..."):
         recipes = search_recipes_cached(query=query, number=number,
@@ -108,15 +114,15 @@ for i, recipe in enumerate(recipes):
 
     if recipe.get("image"):
         column.image(recipe["image"])
-    column.markdown(f"**{recipe['title']}**")
+    column.markdown(f"##### {recipe['title']}")
 
     calories = recipe.get("calories")  # round calories
     if calories:
         calories = round(calories)
     else:
         calories = "?"
-    column.write(f"⏱️ {recipe.get('ready_in_minutes','?')} min "
-                 f"🔥 {calories} kcal")
+    column.caption(f"⏱️ {recipe.get('ready_in_minutes','?')} min  ·  "
+                   f"🔥 {calories} kcal")
 
     # relevant diets
     shown_diets = []
@@ -124,17 +130,17 @@ for i, recipe in enumerate(recipes):
         if diet in important_diets:
             shown_diets.append(diet)
     if shown_diets:
-        column.caption("Suitable for: " + ", ".join(shown_diets))
+        column.markdown(" ".join(f":green-background[{diet}]" for diet in shown_diets))
 
-    column.write(f"Group score: {recipe['score']:.0%}")
+    column.progress(recipe["score"], text=f"Group score: {recipe['score']:.0%}")
     # --- Claude (Anthropic), 08.12.2026: hint if the score was lowered for variety ---
     if recipe.get("cooked_recently"):
         column.caption("🔁 Cooked in the last 7 days – score lowered for variety")
     if recipe.get("source_url"):
-        column.markdown(f"[Open recipe]({recipe['source_url']})")
+        column.link_button("📖 Open recipe", recipe["source_url"])
 
     # --- Claude (Anthropic), 08.12.2026: ingredient list to fold out ---
-    with column.expander("Ingredients"):
+    with column.expander("🥕 Ingredients"):
         if recipe.get("ingredients"):
             for ingredient in recipe["ingredients"]:
                 st.write("• " + ingredient)
@@ -143,7 +149,7 @@ for i, recipe in enumerate(recipes):
 
     # --- Claude (Anthropic), 08.12.2026: buttons cooked today / favourite / add to list,
     # folded into "Actions" so the cards stay clean ---
-    actions = column.expander("Actions")
+    actions = column.expander("⚡ Actions")
     if actions.button("🍳 Cooked today", key=f"cooked_{recipe['id']}"):
         save_cooked(recipe["id"])
         actions.success("Saved to the cooking history.")
@@ -159,6 +165,7 @@ for i, recipe in enumerate(recipes):
 if recipes:
     st.divider()
     st.subheader("🛒 Shopping list")
+    st.caption("Pick the recipes you want to cook – we merge their ingredients.")
     titles = [r["title"] for r in recipes]
     chosen_titles = st.multiselect("Which recipes do you want to cook?", titles)
     shopping = []
@@ -169,6 +176,11 @@ if recipes:
                     shopping.append(ingredient.lower())
     shopping.sort()
     if chosen_titles:
-        st.write(", ".join(shopping) if shopping else "No ingredients available.")
+        if shopping:
+            shop_columns = st.columns(3)
+            for j, item in enumerate(shopping):
+                shop_columns[j % 3].checkbox(item, key=f"shop_{item}")
+        else:
+            st.write("No ingredients available.")
         text = "Shopping list – FlatFood\n\n" + "\n".join("- " + item for item in shopping)
-        st.download_button("Download as .txt", text, file_name="shopping_list.txt")
+        st.download_button("⬇️ Download as .txt", text, file_name="shopping_list.txt")

@@ -20,9 +20,8 @@ st.set_page_config(page_title="FlatFood", page_icon="🍲", layout="wide")
 init_db()
 
 st.title("🍲 FlatFood")
-st.subheader("What should we cook tonight – that everyone can and will eat?")
-
-st.write(
+st.markdown("#### What should we cook tonight – that everyone can and will eat?")
+st.caption(
     "Shared flats waste time and food deciding what to cook when flatmates "
     "have different diets, allergies and tastes. FlatFood combines everyone's "
     "preferences and suggests recipes the whole group will like."
@@ -30,18 +29,30 @@ st.write(
 
 flatmates = get_flatmates()
 col1, col2 = st.columns(2)
-col1.metric("Flatmates", len(flatmates))
-col2.metric("Ratings so far", len(get_ratings()))
+col1.metric("👥 Flatmates", len(flatmates), border=True)
+col2.metric("👍 Ratings so far", len(get_ratings()), border=True)
 
 # --- Claude (Anthropic), 08.12.2026: steps 5 and 6 added for the new pages ---
-st.markdown(
-    """
-**How it works**
-1. **Flatmates** – everyone adds their diet, allergies and favourite cuisines.
-2. **What's for dinner?** – tick who's eating tonight and get suggestions.
-3. **Rate recipes** – 👍 / 👎 so the app learns your taste.
-4. **Insights** – see how the flat's tastes compare.
-5. **Weekly plan** – get 7 dinners for the week, with variety.
-6. **My lists** – favourites, your own recipe lists and what you cooked.
-"""
-)
+# --- Claude (Anthropic), 09.12.2026: steps shown as clickable cards (layout only) ---
+st.subheader("How it works")
+STEPS = [
+    ("pages/1_Flatmates.py", "👥", "Flatmates",
+     "Everyone adds their diet, allergies and favourite cuisines."),
+    ("pages/2_Whats_for_dinner.py", "🍽️", "What's for dinner?",
+     "Tick who's eating tonight and get suggestions."),
+    ("pages/3_Rate_recipes.py", "👍", "Rate recipes",
+     "👍 / 👎 so the app learns your taste."),
+    ("pages/4_Insights.py", "📊", "Insights",
+     "See how the flat's tastes compare."),
+    ("pages/5_Weekly_plan.py", "📅", "Weekly plan",
+     "Get 7 dinners for the week, with variety."),
+    ("pages/6_My_lists.py", "📒", "My lists",
+     "Favourites, your own recipe lists and what you cooked."),
+]
+for i, (page, icon, label, text) in enumerate(STEPS):
+    if i % 3 == 0:
+        columns = st.columns(3)
+    with columns[i % 3].container(border=True):
+        st.markdown(f"**{i + 1}. {label}**")
+        st.caption(text)
+        st.page_link(page, label=f"Open {label}", icon=icon)
