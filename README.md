@@ -70,7 +70,7 @@ Per HSG rules, AI-generated code is marked in the source code
   for a flat-share recipe recommender in Streamlit"*.
 - **Claude (Anthropic), 08.12.2026 – pull request #9** (`feature/insights-demo-data`):
   drafted `pages/4_Insights.py` and `seed_demo.py`.
-- **Claude (Anthropic), 08.12.2026 – pull request #10** (`feature/ui-polish`):
+- **Claude (Anthropic), 08.12.2026 – pull requests #10 and #11** (`feature/ui-polish`):
   drafted the new Insights version, the demo ratings and ingredients in `seed_demo.py`,
   `pages/5_Weekly_plan.py`, `pages/6_My_lists.py`, the history/lists/favourites
   functions in `utils/db.py`, the cooking-time filter in `utils/api.py`, on the dinner
