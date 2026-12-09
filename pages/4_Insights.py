@@ -87,8 +87,12 @@ col1, col2, col3 = st.columns(3)
 col1.metric("Favourite cuisine of the flat", cuisine_score.iloc[0]["Cuisine"],
             f"{cuisine_score.iloc[0]['Liked']:.0f} % 👍")
 col2.metric("Ratings that were 👍", f"{df['Liked'].mean():.0f} %")
-col3.metric("Most similar taste", f"{best_pair[0]} & {best_pair[1]}",
-            f"agree on {best_value:.0f} %")
+if best_pair:
+    col3.metric("Most similar taste", f"{best_pair[0]} & {best_pair[1]}",
+                f"agree on {best_value:.0f} %")
+else:
+    col3.metric("Most similar taste", "–", "needs ratings from 2 flatmates",
+                delta_color="off")
 
 # A: like rate per cuisine and flatmate --------------------------------------------
 st.subheader("Which cuisines does each flatmate like?")
